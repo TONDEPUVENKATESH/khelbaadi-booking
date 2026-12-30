@@ -27,21 +27,23 @@ export function parseSlotId(slotId) {
 export function openHours(pitch, date) {
   if (!isValidDate(date)) return [];
   const { venue } = pitch;
-  if (venue.closedDays.includes(weekdayOf(date))) return [];
+  const weekday = weekdayOf(date);
+  if (venue.closedDays.includes(weekday)) return [];
   const open = Number(venue.opens.slice(0, 2));
-  const close = Number(venue.closes.slice(0, 2));
+  // Use the late closing time on listed days, otherwise the normal close.
+  const closeTime = venue.lateClose?.days.includes(weekday) ? venue.lateClose.closes : venue.closes;
+  const close = Number(closeTime.slice(0, 2));
   const hours = [];
   for (let h = open; h < close; h++) hours.push(h);
   return hours;
 }
 
-export function slotExists(slot) {
-  return openHours(slot.pitch, slot.date).includes(slot.hour);
-}
-
 /** When the slot starts, in milliseconds since 1970. */
 export function slotStartMs(date, hour) {
   return new Date(`${date}T${hh(hour)}:00`).getTime();
+}
+export function slotExists(slot) {
+  return openHours(slot.pitch, slot.date).includes(slot.hour);
 }
 
 /** True if a free slot may be held right now (section 3: notice and how far ahead). */
